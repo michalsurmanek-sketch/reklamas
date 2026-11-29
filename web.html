@@ -919,7 +919,7 @@
     const scrollTop = window.pageYOffset || document.documentElement.scrollTop;
     const headerH = header ? header.offsetHeight : 0;
     const top = rect.top + scrollTop - (headerH + 8);
-    window.scrollTo({ top, behavior: 'smooth' });
+    window.scrollTo({ top, behavior: id === '#objednat' ? 'instant' : 'smooth' });
     setOpen(false);
   }
   goLinks.forEach(a=>{
