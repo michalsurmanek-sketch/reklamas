@@ -872,18 +872,25 @@
   let open = false;
   let menuScrollY = 0;
   let previousBodyStyle = null;
+  let previousRootStyle = null;
 
   function setOpen(state){
     if (state === open) return;
     if (state) {
       menuScrollY = window.scrollY;
       previousBodyStyle = document.body.getAttribute('style');
+      previousRootStyle = document.documentElement.getAttribute('style');
+      document.documentElement.style.overflow = 'hidden';
+      document.documentElement.style.overscrollBehavior = 'none';
+      document.documentElement.style.touchAction = 'none';
       panel.style.setProperty('--menu-header-height', header.offsetHeight + 'px');
       document.body.style.position = 'fixed';
       document.body.style.top = '-' + menuScrollY + 'px';
       document.body.style.width = '100%';
       document.body.style.overflow = 'hidden';
     } else {
+      if (previousRootStyle === null) document.documentElement.removeAttribute('style');
+      else document.documentElement.setAttribute('style', previousRootStyle);
       if (previousBodyStyle === null) document.body.removeAttribute('style');
       else document.body.setAttribute('style', previousBodyStyle);
       window.scrollTo({top:menuScrollY,behavior:'instant'});
@@ -901,6 +908,22 @@
   }
 
   burger.addEventListener('click', ()=> setOpen(!open));
+
+  let menuTouchY = 0;
+  document.addEventListener('touchstart', (e)=>{
+    if (open) menuTouchY = e.touches[0]?.clientY ?? 0;
+  }, {passive:true});
+  function blockBackgroundScroll(e){
+    if (!open) return;
+    if (!panel.contains(e.target)) { e.preventDefault(); return; }
+    const delta = e.type === 'wheel' ? e.deltaY : menuTouchY - (e.touches[0]?.clientY ?? menuTouchY);
+    if (e.type !== 'wheel') menuTouchY = e.touches[0]?.clientY ?? menuTouchY;
+    if (panel.scrollHeight <= panel.clientHeight ||
+        (delta < 0 && panel.scrollTop <= 0) ||
+        (delta > 0 && panel.scrollTop + panel.clientHeight >= panel.scrollHeight - 1)) e.preventDefault();
+  }
+  document.addEventListener('touchmove', blockBackgroundScroll, {passive:false});
+  document.addEventListener('wheel', blockBackgroundScroll, {passive:false});
 
   const header = document.getElementById('site-header');
   window.addEventListener('click', (e)=> { if (open && !header.contains(e.target)) setOpen(false); });
