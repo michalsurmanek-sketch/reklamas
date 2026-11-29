@@ -142,6 +142,7 @@
       caret-color: auto;
     }
 
+    #mobile-panel{max-height:calc(100dvh - var(--menu-header-height,70px));overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y}
     #gallery-desktop-wrap::-webkit-scrollbar{display:none;}
     #gallery-desktop-wrap{scrollbar-width:none;-ms-overflow-style:none;}
   </style>
@@ -869,8 +870,24 @@
   const b1 = document.getElementById('b1');
   const b2 = document.getElementById('b2');
   let open = false;
+  let menuScrollY = 0;
+  let previousBodyStyle = null;
 
   function setOpen(state){
+    if (state === open) return;
+    if (state) {
+      menuScrollY = window.scrollY;
+      previousBodyStyle = document.body.getAttribute('style');
+      panel.style.setProperty('--menu-header-height', header.offsetHeight + 'px');
+      document.body.style.position = 'fixed';
+      document.body.style.top = '-' + menuScrollY + 'px';
+      document.body.style.width = '100%';
+      document.body.style.overflow = 'hidden';
+    } else {
+      if (previousBodyStyle === null) document.body.removeAttribute('style');
+      else document.body.setAttribute('style', previousBodyStyle);
+      window.scrollTo({top:menuScrollY,behavior:'instant'});
+    }
     open = state;
     burger.setAttribute('aria-expanded', open ? 'true' : 'false');
     panel.classList.toggle('hidden', !open);
@@ -894,6 +911,7 @@
 
   const goLinks = document.querySelectorAll('[data-goto]');
   function scrollWithOffset(id){
+    setOpen(false);
     const el = document.querySelector(id);
     if (!el) return;
     const rect = el.getBoundingClientRect();
